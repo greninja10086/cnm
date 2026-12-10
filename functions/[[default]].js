@@ -20,31 +20,18 @@ function extractUrl(body = "") {
   return m ? m[1] : "";
 }
 
-// 安全读取 EdgeOne 控制台配置的全局环境变量
-function getEnv(key, fallback = "") {
-  try {
-    return typeof globalThis[key] !== "undefined" && globalThis[key] !== ""
-      ? globalThis[key]
-      : fallback;
-  } catch {
-    return fallback;
-  }
-}
+// EdgeOne Makers (Pages Functions) 标准入口
+export async function onRequest(context) {
+  const { request, env } = context;
 
-// 腾讯云 EdgeOne 标准入口监听
-addEventListener("fetch", (event) => {
-  event.respondWith(handleRequest(event.request));
-});
-
-async function handleRequest(request) {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
   }
 
-  const GITHUB_OWNER = getEnv("GITHUB_OWNER");
-  const GITHUB_TOKEN = getEnv("GITHUB_TOKEN");
-  const repo = getEnv("GITHUB_REPO", "lead");
-  const API_SECRET = getEnv("API_SECRET");
+  const GITHUB_OWNER = env.GITHUB_OWNER;
+  const GITHUB_TOKEN = env.GITHUB_TOKEN;
+  const repo = env.GITHUB_REPO || "lead";
+  const API_SECRET = env.API_SECRET;
 
   if (!GITHUB_OWNER || !GITHUB_TOKEN) {
     return jsonResponse({ error: "Server env not configured" }, 500);
@@ -53,7 +40,7 @@ async function handleRequest(request) {
   const ghHeaders = {
     "Authorization": `Bearer ${GITHUB_TOKEN}`,
     "Accept": "application/vnd.github+json",
-    "User-Agent": "edgeone-bookmark-relay",
+    "User-Agent": "edgeone-makers-bookmark-relay",
     "X-GitHub-Api-Version": "2022-11-28",
   };
 
