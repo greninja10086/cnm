@@ -37,14 +37,22 @@ export async function onRequest(context) {
     return jsonResponse({ error: "Server env not configured" }, 500);
   }
 
+  // 所有方法（包含 GET）统一鉴权，彻底堵死裸奔
+  const authHeader = request.headers.get("Authorization") || "";
+  const apiKey = request.headers.get("X-API-Key") || "";
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+
+  if (!API_SECRET || (bearer !== API_SECRET && apiKey !== API_SECRET)) {
+    return jsonResponse({ error: "Unauthorized" }, 401);
+  }
+
   const ghHeaders = {
     "Authorization": `Bearer ${GITHUB_TOKEN}`,
     "Accept": "application/vnd.github+json",
     "User-Agent": "edgeone-makers-bookmark-relay",
     "X-GitHub-Api-Version": "2022-11-28",
   };
-
-  if (request.method === "GET") {
+    if (request.method === "GET") {
     const ghRes = await fetch(
       `https://api.github.com/repos/${GITHUB_OWNER}/${repo}/issues?state=open&per_page=100&direction=asc`,
       { headers: ghHeaders }
@@ -68,14 +76,6 @@ export async function onRequest(context) {
 
   if (request.method !== "POST" && request.method !== "DELETE" && request.method !== "PATCH") {
     return jsonResponse({ error: "Method Not Allowed" }, 405);
-  }
-
-  const authHeader = request.headers.get("Authorization") || "";
-  const apiKey = request.headers.get("X-API-Key") || "";
-  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-
-  if (!API_SECRET || (bearer !== API_SECRET && apiKey !== API_SECRET)) {
-    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
   if (request.method === "DELETE") {
@@ -109,8 +109,7 @@ export async function onRequest(context) {
     }
     return jsonResponse({ ok: true, number });
   }
-
-  if (request.method === "PATCH") {
+    if (request.method === "PATCH") {
     let payload;
     try {
       payload = await request.json();
@@ -174,8 +173,7 @@ export async function onRequest(context) {
   if (payload.url) lines.push(`链接：${payload.url}`);
   if (payload.note) lines.push(`\n${payload.note}`);
   const body = lines.join("\n") || title;
-
-  const mod = (payload.module || "").toString().trim().slice(0, 50);
+    const mod = (payload.module || "").toString().trim().slice(0, 50);
   const labels = mod
     ? [mod]
     : Array.isArray(payload.labels)
